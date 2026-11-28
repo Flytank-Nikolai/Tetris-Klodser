@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>KlodseBygger</title>
+<style>
+  :root {
+    --bg-top: #1e293b;
+    --bg-bot: #0f172a;
+    --panel: rgba(30, 41, 59, 0.85);
+    --text: #f8fafc;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --green: #22c55e;
+    --purple: #a855f7;
+    --orange: #f97316;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(160deg, var(--bg-top), var(--bg-bot));
+    color: var(--text);
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97);
+  }
+
+  /* Top Bar */
+  .top-controls {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    display: flex;
+    gap: 10px;
+    z-index: 50;
+  }
+
+  .icon-btn {
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.2);
+    color: white;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(8px);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.93);
+    background: rgba(255,255,255,0.25);
+  }
+
+  /* Start Screen */
+  .title-wrap {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .game-title {
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #38bdf8, #4ade80, #fbbf24, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.25);
+  }
+
+  .subtitle {
+    font-size: 18px;
+    color: #cbd5e1;
+    margin-top: 6px;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 820px;
+    margin-bottom: 24px;
+  }
+
+  .mode-card {
+    background: var(--panel);
+    border: 3px solid rgba(255,255,255,0.14);
+    border-radius: 26px;
+    padding: 22px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+  }
+
+  .mode-card:active {
+    transform: scale(0.95);
+  }
+
+  .mode-card.easy { border-color: #4ade80; }
+  .mode-card.medium { border-color: #fb923c; }
+  .mode-card.hard { border-color: #38bdf8; }
+
+  .mode-emoji {
+    font-size: 54px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .mode-name {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .mode-desc {
+    font-size: 15px;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+
+  .trophy-bar-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    padding: 16px 32px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .trophy-bar-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Game Screen */
+  #game-screen {
+    justify-content: space-between;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .hud {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 110px;
+    gap: 10px;
+  }
+
+  .hud-pill {
+    background: rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  .hud-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    display: block;
+  }
+
+  .board-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 0;
+    position: relative;
+  }
+
+  canvas#board {
+    background: rgba(15, 23, 42, 0.9);
+    border: 4px solid rgba(255,255,255,0.22);
+    border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    touch-action: none;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .next-box {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.16);
+    border-radius: 18px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .next-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+
+  .bottom-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 62px;
+  }
+
+  .hint-badge {
+    background: rgba(255,255,255,0.1);
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #e2e8f0;
+    text-align: center;
+  }
+
+  .drop-btn {
+    width: 100%;
+    max-width: 340px;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    border: none;
+    color: white;
+    font-size: 22px;
+    font-weight: 900;
+    padding: 16px;
+    border-radius: 22px;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.4);
+    cursor: pointer;
+  }
+
+  .drop-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Unlock Toast Banner */
+  .unlock-toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-140%);
+    background: linear-gradient(135deg, #f97316, #eab308);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 19px;
+    font-weight: 900;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    z-index: 60;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+  }
+
+  .unlock-toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Modals (Celebration & Trophy Case) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+    transition: opacity 0.25s ease;
+  }
+
+  .modal-card {
+    background: #1e293b;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-radius: 30px;
+    padding: 28px 24px;
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+
+  .modal-title {
+    font-size: 32px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    color: #fbbf24;
+  }
+
+  .stars-earned {
+    font-size: 44px;
+    margin: 14px 0;
+    letter-spacing: 6px;
+  }
+
+  .new-trophy-box {
+    background: rgba(251, 191, 36, 0.15);
+    border: 2px dashed #fbbf24;
+    border-radius: 20px;
+    padding: 14px;
+    margin: 14px 0;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .primary-btn {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    border: none;
+    color: white;
+    font-size: 20px;
+    font-weight: 800;
+    padding: 15px 28px;
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
+  }
+
+  .secondary-btn {
+    background: rgba(255,255,255,0.14);
+    border: none;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 15px 22px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+
+  .trophy-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 16px 0;
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+
+  .trophy-item {
+    background: rgba(255,255,255,0.07);
+    border-radius: 18px;
+    padding: 12px 6px;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+
+  .trophy-item.unlocked {
+    background: rgba(251, 191, 36, 0.16);
+    border-color: #fbbf24;
+  }
+
+  .trophy-icon {
+    font-size: 36px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .trophy-item.locked .trophy-icon {
+    filter: brightness(0) invert(0.4);
+    opacity: 0.45;
+  }
+
+  .trophy-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+
+  canvas#confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 120;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="top-controls">
+  <button class="icon-btn" id="sound-btn" aria-label="Lyd">🔊</button>
+  <button class="icon-btn hidden" id="home-btn" aria-label="Hjem">🏠</button>
+</div>
+
+<div class="unlock-toast" id="unlock-toast">🎉 Ny klods låst op!</div>
+
+<!-- START SCREEN -->
+<div class="screen" id="start-screen">
+  <div class="title-wrap">
+    <h1 class="game-title">🧱 KlodseBygger</h1>
+    <p class="subtitle">Vælg din bane og byg løs – helt uden reklamer!</p>
+  </div>
+
+  <div class="mode-grid">
+    <div class="mode-card easy" onclick="startGame('easy')">
+      <span class="mode-emoji">🧸</span>
+      <div class="mode-name">Lille Bygger</div>
+      <div class="mode-desc">Tryk dér hvor klodsen skal lande. Små, nemme klodser og roligt tempo.</div>
+    </div>
+
+    <div class="mode-card medium" onclick="startGame('medium')">
+      <span class="mode-emoji">🚜</span>
+      <div class="mode-name">Klog Bygger</div>
+      <div class="mode-desc">Tryk for at placere. Lås op for kæmpeklodser og vinkler undervejs!</div>
+    </div>
+
+    <div class="mode-card hard" onclick="startGame('classic')">
+      <span class="mode-emoji">🚀</span>
+      <div class="mode-name">Mester</div>
+      <div class="mode-desc">Klassisk! Træk til siden, prik for at dreje, og stig i bane og fart.</div>
+    </div>
+  </div>
+
+  <button class="trophy-bar-btn" onclick="openTrophies()">
+    <span>🏆 Trofæskab</span>
+    <span id="total-stars-badge">⭐ 0</span>
+  </button>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen hidden" id="game-screen">
+  <div class="hud">
+    <div class="hud-pill">
+      <span id="hud-mode-icon">🧸</span>
+      <div>
+        <span class="hud-label">Bane</span>
+        <span id="hud-level">1</span>
+      </div>
+    </div>
+    <div class="hud-pill">
+      <span>🧱</span>
+      <div>
+        <span class="hud-label">Rækker</span>
+        <span id="hud-lines">0</span>
+      </div>
+    </div>
+    <div class="hud-pill">
+      <span>⭐</span>
+      <div>
+        <span class="hud-label">Stjerner</span>
+        <span id="hud-stars">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="board-area">
+    <canvas id="board"></canvas>
+    <div class="side-panel">
+      <div class="next-box">
+        <div class="next-title">Næste</div>
+        <canvas id="next-canvas" width="90" height="90"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar" id="bottom-bar">
+    <div class="hint-badge" id="hint-text">👆 Tryk på pladen dér hvor klodsen skal lande!</div>
+    <button class="drop-btn hidden" id="drop-btn">⬇️ SLIP KLODS</button>
+  </div>
+</div>
+
+<!-- CELEBRATION MODAL -->
+<div class="modal-backdrop hidden" id="end-modal">
+  <div class="modal-card">
+    <div class="modal-title" id="end-title">Flot bygget! 🎉</div>
+    <p id="end-subtitle" style="color:#cbd5e1; font-size:18px;">Du byggede et kæmpe tårn!</p>
+    <div class="stars-earned" id="end-stars">⭐⭐⭐</div>
+    <div class="new-trophy-box hidden" id="new-trophy-box">
+      <div style="font-size:14px; font-weight:800; color:#fbbf24;">NYT TROFÆ LÅST OP!</div>
+      <div id="new-trophy-icon" style="font-size:52px; margin:6px 0;">🚜</div>
+      <div id="new-trophy-name" style="font-size:20px; font-weight:800;">Gravko</div>
+    </div>
+    <div class="modal-actions">
+      <button class="primary-btn" onclick="restartCurrentMode()">🔄 Spil igen</button>
+      <button class="secondary-btn" onclick="openTrophies()">🏆 Trofæer</button>
+      <button class="secondary-btn" onclick="goHome()">🏠 Forside</button>
+    </div>
+  </div>
+</div>
+
+<!-- TROPHY MODAL -->
+<div class="modal-backdrop hidden" id="trophy-modal">
+  <div class="modal-card">
+    <div class="modal-title">🏆 Dit Trofæskab</div>
+    <p style="color:#cbd5e1; font-size:15px;">Saml stjerner i alle baner for at låse op for nye figurer!</p>
+    <div class="trophy-grid" id="trophy-grid"></div>
+    <div class="modal-actions">
+      <button class="primary-btn" onclick="closeTrophies()">👍 Luk</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== SOUND ENGINE (WEB AUDIO API) ====================
+let soundEnabled = true;
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTone(freq, type = 'sine', duration = 0.12, delay = 0, vol = 0.15) {
+  if (!soundEnabled) return;
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+const sfx = {
+  move: () => playTone(320, 'sine', 0.06, 0, 0.08),
+  rotate: () => playTone(480, 'triangle', 0.09, 0, 0.1),
+  drop: () => playTone(180, 'sine', 0.12, 0, 0.16),
+  clear: (count) => {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < Math.min(count + 1, 4); i++) {
+      playTone(notes[i], 'triangle', 0.22, i * 0.08, 0.18);
+    }
+  },
+  unlock: () => {
+    [587.33, 739.99, 880, 1174.66].forEach((n, i) => playTone(n, 'sine', 0.25, i * 0.09, 0.18));
+  },
+  celebrate: () => {
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', 0.25, i * 0.11, 0.18));
+  }
+};
+
+document.getElementById('sound-btn').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) sfx.move();
+});
+
+// ==================== TROPHIES & STORAGE ====================
+const TROPHIES = [
+  { stars: 2,  icon: '🚜', name: 'Gravko' },
+  { stars: 5,  icon: '🚒', name: 'Brandbil' },
+  { stars: 9,  icon: '🚀', name: 'Rumraket' },
+  { stars: 14, icon: '🦕', name: 'Dinosaur' },
+  { stars: 20, icon: '🦄', name: 'Enhjørning' },
+  { stars: 27, icon: '🚓', name: 'Politibil' },
+  { stars: 35, icon: '🚁', name: 'Helikopter' },
+  { stars: 44, icon: '🦁', name: 'Løve' },
+  { stars: 55, icon: '🛸', name: 'Rumskib' },
+  { stars: 68, icon: '🚂', name: 'Damptog' },
+  { stars: 82, icon: '🐉', name: 'Drage' },
+  { stars: 100, icon: '👑', name: 'Mesterkrone' }
+];
+
+let totalStars = parseInt(localStorage.getItem('klodse_stars') || '0', 10);
+
+function saveStars(added) {
+  const before = totalStars;
+  totalStars += added;
+  localStorage.setItem('klodse_stars', totalStars.toString());
+  updateStarBadges();
+  return TROPHIES.find(t => before < t.stars && totalStars >= t.stars) || null;
+}
+
+function updateStarBadges() {
+  document.getElementById('total-stars-badge').textContent = `⭐ ${totalStars}`;
+  document.getElementById('hud-stars').textContent = totalStars;
+}
+updateStarBadges();
+
+// ==================== PIECE DEFINITIONS ====================
+const COLORS = {
+  cyan: '#38bdf8',
+  green: '#4ade80',
+  yellow: '#facc15',
+  orange: '#fb923c',
+  pink: '#f472b6',
+  purple: '#c084fc',
+  red: '#f87171',
+  blue: '#60a5fa'
+};
+
+// Easy Pieces (No rotation needed, flat friendly building blocks)
+const EASY_SHAPES = [
+  { name: '1x1', color: COLORS.yellow, matrix: [[1]] },
+  { name: '2x1', color: COLORS.green,  matrix: [[1, 1]] },
+  { name: '3x1', color: COLORS.cyan,   matrix: [[1, 1, 1]] },
+  { name: '2x2', color: COLORS.orange, matrix: [[1, 1], [1, 1]] }
+];
+
+// Medium Progression Shapes (Unlocked as lines are cleared, flat-bottomed so no rotation needed)
+const MEDIUM_TIERS = [
+  { minLines: 0,  name: '2x1', color: COLORS.green,  matrix: [[1, 1]] },
+  { minLines: 0,  name: '3x1', color: COLORS.cyan,   matrix: [[1, 1, 1]] },
+  { minLines: 0,  name: '2x2', color: COLORS.yellow, matrix: [[1, 1], [1, 1]] },
+  { minLines: 2,  name: '4x1 Lang', color: COLORS.blue, matrix: [[1, 1, 1, 1]] },
+  { minLines: 4,  name: 'Flad Vinkel L', color: COLORS.orange, matrix: [[1, 0], [1, 1]] },
+  { minLines: 6,  name: 'Flad Vinkel J', color: COLORS.pink, matrix: [[0, 1], [1, 1]] },
+  { minLines: 9,  name: '3x2 Stor Klods', color: COLORS.purple, matrix: [[1, 1, 1], [1, 1, 1]] },
+  { minLines: 12, name: '5x1 Kæmpebjælke', color: COLORS.red, matrix: [[1, 1, 1, 1, 1]] },
+  { minLines: 16, name: '4x4 Megaklods!', color: COLORS.green, matrix: [
+    [1, 1, 1, 1],
+    [1, 1, 1, 1],
+    [1, 1, 1, 1],
+    [1, 1, 1, 1]
+  ]}
+];
+
+// Classic 7 Tetrominoes
+const CLASSIC_SHAPES = [
+  { color: COLORS.cyan,   matrix: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] },
+  { color: COLORS.yellow, matrix: [[1,1],[1,1]] },
+  { color: COLORS.purple, matrix: [[0,1,0],[1,1,1],[0,0,0]] },
+  { color: COLORS.green,  matrix: [[0,1,1],[1,1,0],[0,0,0]] },
+  { color: COLORS.red,    matrix: [[1,1,0],[0,1,1],[0,0,0]] },
+  { color: COLORS.blue,   matrix: [[1,0,0],[1,1,1],[0,0,0]] },
+  { color: COLORS.orange, matrix: [[0,0,1],[1,1,1],[0,0,0]] }
+];
+
+// ==================== GAME STATE ====================
+const boardCanvas = document.getElementById('board');
+const ctx = boardCanvas.getContext('2d');
+const nextCanvas = document.getElementById('next-canvas');
+const nextCtx = nextCanvas.getContext('2d');
+
+let mode = 'easy'; // 'easy' | 'medium' | 'classic'
+let cols = 8;
+let rows = 14;
+let blockSize = 32;
+let grid = [];
+let currentPiece = null;
+let nextPiece = null;
+let linesCleared = 0;
+let level = 1;
+let dropInterval = 1100;
+let lastDropTime = 0;
+let isGameOver = false;
+let animFrameId = null;
+let unlockedMediumNames = new Set();
+let flashRows = [];
+let flashTimer = 0;
+
+const LEVEL_THEMES = [
+  ['#1e293b', '#0f172a'],
+  ['#1e1b4b', '#0f172a'],
+  ['#134e4a', '#0f172a'],
+  ['#4c1d95', '#0f172a'],
+  ['#7c2d12', '#0f172a']
+];
+
+function createGrid(c, r) {
+  return Array.from({ length: r }, () => Array(c).fill(null));
+}
+
+function cloneMatrix(m) {
+  return m.map(row => [...row]);
+}
+
+function pickRandomPiece() {
+  if (mode === 'easy') {
+    const s = EASY_SHAPES[Math.floor(Math.random() * EASY_SHAPES.length)];
+    return { matrix: cloneMatrix(s.matrix), color: s.color, name: s.name };
+  }
+  if (mode === 'medium') {
+    const available = MEDIUM_TIERS.filter(t => linesCleared >= t.minLines);
+    const s = available[Math.floor(Math.random() * available.length)];
+    return { matrix: cloneMatrix(s.matrix), color: s.color, name: s.name };
+  }
+  const s = CLASSIC_SHAPES[Math.floor(Math.random() * CLASSIC_SHAPES.length)];
+  return { matrix: cloneMatrix(s.matrix), color: s.color, name: '' };
+}
+
+function spawnPiece() {
+  currentPiece = nextPiece || pickRandomPiece();
+  nextPiece = pickRandomPiece();
+  currentPiece.x = Math.floor((cols - currentPiece.matrix[0].length) / 2);
+  currentPiece.y = 0;
+  drawNextPiece();
+
+  if (collides(currentPiece.matrix, currentPiece.x, currentPiece.y)) {
+    finishRound();
+  }
+}
+
+function collides(matrix, offsetX, offsetY) {
+  for (let r = 0; r < matrix.length; r++) {
+    for (let c = 0; c < matrix[r].length; c++) {
+      if (!matrix[r][c]) continue;
+      const newX = offsetX + c;
+      const newY = offsetY + r;
+      if (newX < 0 || newX >= cols || newY >= rows) return true;
+      if (newY >= 0 && grid[newY][newX]) return true;
+    }
+  }
+  return false;
+}
+
+function getGhostY() {
+  let gy = currentPiece.y;
+  while (!collides(currentPiece.matrix, currentPiece.x, gy + 1)) {
+    gy++;
+  }
+  return gy;
+}
+
+function mergePiece() {
+  currentPiece.matrix.forEach((row, r) => {
+    row.forEach((val, c) => {
+      if (val && currentPiece.y + r >= 0) {
+        grid[currentPiece.y + r][currentPiece.x + c] = currentPiece.color;
+      }
+    });
+  });
+}
+
+function rotateMatrix(matrix) {
+  const N = matrix.length;
+  const res = Array.from({ length: N }, () => Array(N).fill(0));
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      res[c][N - 1 - r] = matrix[r][c];
+    }
+  }
+  return res;
+}
+
+function tryRotate() {
+  if (mode !== 'classic' || isGameOver) return;
+  const rotated = rotateMatrix(currentPiece.matrix);
+  const kicks = [0, -1, 1, -2, 2];
+  for (const k of kicks) {
+    if (!collides(rotated, currentPiece.x + k, currentPiece.y)) {
+      currentPiece.matrix = rotated;
+      currentPiece.x += k;
+      sfx.rotate();
+      return;
+    }
+  }
+}
+
+function hardDrop() {
+  if (isGameOver || !currentPiece) return;
+  currentPiece.y = getGhostY();
+  sfx.drop();
+  lockAndContinue();
+}
+
+function lockAndContinue() {
+  mergePiece();
+  checkLines();
+  if (!isGameOver) {
+    spawnPiece();
+  }
+}
+
+function showUnlockToast(text) {
+  const el = document.getElementById('unlock-toast');
+  el.textContent = text;
+  el.classList.add('show');
+  sfx.unlock();
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function checkLines() {
+  let cleared = 0;
+  for (let r = rows - 1; r >= 0; r--) {
+    if (grid[r].every(cell => cell !== null)) {
+      grid.splice(r, 1);
+      grid.unshift(Array(cols).fill(null));
+      cleared++;
+      r++;
+    }
+  }
+
+  if (cleared > 0) {
+    linesCleared += cleared;
+    sfx.clear(cleared);
+    flashTimer = 10;
+
+    // Level progression
+    const step = mode === 'classic' ? 5 : 4;
+    const newLevel = Math.floor(linesCleared / step) + 1;
+    if (newLevel > level) {
+      level = newLevel;
+      const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+      document.body.style.background = `linear-gradient(160deg, ${theme[0]}, ${theme[1]})`;
+      if (mode === 'classic') {
+        dropInterval = Math.max(220, 1000 - (level - 1) * 95);
+      } else if (mode === 'medium') {
+        dropInterval = Math.max(550, 1250 - (level - 1) * 65);
+      }
+    }
+
+    // Check medium piece unlocks
+    if (mode === 'medium') {
+      MEDIUM_TIERS.forEach(tier => {
+        if (tier.minLines > 0 && linesCleared >= tier.minLines && !unlockedMediumNames.has(tier.name)) {
+          unlockedMediumNames.add(tier.name);
+          showUnlockToast(`🎉 Ny klods: ${tier.name}!`);
+        }
+      });
+    }
+
+    updateHUD();
+  }
+}
+
+function updateHUD() {
+  document.getElementById('hud-level').textContent = level;
+  document.getElementById('hud-lines').textContent = linesCleared;
+  document.getElementById('hud-stars').textContent = totalStars;
+}
+
+// ==================== RENDERING ====================
+function resizeBoard() {
+  const topSpace = 85;
+  const bottomSpace = 95;
+  const sideSpace = 135;
+  const availH = window.innerHeight - topSpace - bottomSpace;
+  const availW = window.innerWidth - sideSpace;
+  blockSize = Math.max(18, Math.min(Math.floor(availH / rows), Math.floor(availW / cols), 42));
+  boardCanvas.width = cols * blockSize;
+  boardCanvas.height = rows * blockSize;
+}
+
+function drawBlock(context, x, y, size, color, isGhost = false) {
+  const pad = 1.5;
+  const bx = x * size + pad;
+  const by = y * size + pad;
+  const bw = size - pad * 2;
+  const bh = size - pad * 2;
+  const radius = Math.max(4, size * 0.2);
+
+  context.save();
+  context.beginPath();
+  context.roundRect(bx, by, bw, bh, radius);
+
+  if (isGhost) {
+    context.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    context.fill();
+    context.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    context.lineWidth = 2;
+    context.stroke();
+  } else {
+    context.fillStyle = color;
+    context.fill();
+
+    // LEGO-style top highlight
+    context.fillStyle = 'rgba(255,255,255,0.28)';
+    context.beginPath();
+    context.roundRect(bx + 2, by + 2, bw - 4, bh * 0.35, radius * 0.6);
+    context.fill();
+
+    // Subtle stud circle in center
+    context.fillStyle = 'rgba(255,255,255,0.18)';
+    context.beginPath();
+    context.arc(bx + bw / 2, by + bh / 2, size * 0.16, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
+function drawNextPiece() {
+  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!nextPiece) return;
+  const m = nextPiece.matrix;
+  const previewSize = Math.min(20, Math.floor(76 / Math.max(m.length, m[0].length)));
+  const offsetX = (nextCanvas.width - m[0].length * previewSize) / 2 / previewSize;
+  const offsetY = (nextCanvas.height - m.length * previewSize) / 2 / previewSize;
+
+  m.forEach((row, r) => {
+    row.forEach((val, c) => {
+      if (val) {
+        drawBlock(nextCtx, offsetX + c, offsetY + r, previewSize, nextPiece.color);
+      }
+    });
+  });
+}
+
+function render() {
+  ctx.clearRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+  // Subtle column guides (great for tap-to-place in Easy & Medium)
+  for (let c = 0; c < cols; c++) {
+    ctx.fillStyle = c % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)';
+    ctx.fillRect(c * blockSize, 0, blockSize, boardCanvas.height);
+  }
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r <= rows; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * blockSize);
+    ctx.lineTo(boardCanvas.width, r * blockSize);
+    ctx.stroke();
+  }
+
+  // Placed blocks
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c]) {
+        drawBlock(ctx, c, r, blockSize, grid[r][c]);
+      }
+    }
+  }
+
+  // Ghost & Current piece
+  if (currentPiece && !isGameOver) {
+    const ghostY = getGhostY();
+    currentPiece.matrix.forEach((row, r) => {
+      row.forEach((val, c) => {
+        if (val) {
+          drawBlock(ctx, currentPiece.x + c, ghostY + r, blockSize, currentPiece.color, true);
+        }
+      });
+    });
+
+    currentPiece.matrix.forEach((row, r) => {
+      row.forEach((val, c) => {
+        if (val) {
+          drawBlock(ctx, currentPiece.x + c, currentPiece.y + r, blockSize, currentPiece.color, false);
+        }
+      });
+    });
+  }
+
+  if (flashTimer > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${flashTimer * 0.025})`;
+    ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+    flashTimer--;
+  }
+}
+
+function gameLoop(timestamp) {
+  if (isGameOver) return;
+  if (!lastDropTime) lastDropTime = timestamp;
+
+  if (timestamp - lastDropTime > dropInterval) {
+    if (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+      currentPiece.y++;
+    } else {
+      sfx.drop();
+      lockAndContinue();
+    }
+    lastDropTime = timestamp;
+  }
+
+  render();
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+// ==================== TOUCH & INPUT CONTROLS ====================
+let touchStartX = 0;
+let touchStartY = 0;
+let touchMoved = false;
+let lastDragCol = 0;
+
+function movePieceToColumn(targetCol) {
+  if (!currentPiece || isGameOver) return;
+  const pieceWidth = currentPiece.matrix[0].length;
+  const clampedX = Math.max(0, Math.min(cols - pieceWidth, Math.floor(targetCol - pieceWidth / 2)));
+  if (!collides(currentPiece.matrix, clampedX, currentPiece.y)) {
+    currentPiece.x = clampedX;
+  }
+}
+
+boardCanvas.addEventListener('pointerdown', (e) => {
+  if (isGameOver || !currentPiece) return;
+  initAudio();
+  const rect = boardCanvas.getBoundingClientRect();
+  const relX = e.clientX - rect.left;
+  const clickedCol = Math.floor(relX / blockSize);
+
+  if (mode === 'easy' || mode === 'medium') {
+    // Direct tap-to-place! Align piece center with tapped column and drop smoothly
+    movePieceToColumn(clickedCol);
+    hardDrop();
+    render();
+    return;
+  }
+
+  // Classic mode gesture start
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+  touchMoved = false;
+  lastDragCol = Math.floor(e.clientX / blockSize);
+});
+
+boardCanvas.addEventListener('pointermove', (e) => {
+  if (mode !== 'classic' || isGameOver || !currentPiece || e.buttons === 0 && e.pointerType === 'mouse') return;
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+
+  if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+    touchMoved = true;
+  }
+
+  const currentDragCol = Math.floor(e.clientX / blockSize);
+  if (currentDragCol !== lastDragCol) {
+    const step = currentDragCol > lastDragCol ? 1 : -1;
+    if (!collides(currentPiece.matrix, currentPiece.x + step, currentPiece.y)) {
+      currentPiece.x += step;
+      sfx.move();
+    }
+    lastDragCol = currentDragCol;
+  }
+});
+
+boardCanvas.addEventListener('pointerup', (e) => {
+  if (mode !== 'classic' || isGameOver || !currentPiece) return;
+  const dy = e.clientY - touchStartY;
+  const dx = e.clientX - touchStartX;
+
+  if (!touchMoved) {
+    tryRotate();
+  } else if (dy > 55 && Math.abs(dy) > Math.abs(dx)) {
+    hardDrop();
+  }
+});
+
+document.getElementById('drop-btn').addEventListener('click', () => {
+  hardDrop();
+});
+
+// Keyboard fallback for desktop testing
+window.addEventListener('keydown', (e) => {
+  if (isGameOver || !currentPiece) return;
+  if (e.key === 'ArrowLeft' && !collides(currentPiece.matrix, currentPiece.x - 1, currentPiece.y)) {
+    currentPiece.x--;
+    sfx.move();
+  } else if (e.key === 'ArrowRight' && !collides(currentPiece.matrix, currentPiece.x + 1, currentPiece.y)) {
+    currentPiece.x++;
+    sfx.move();
+  } else if (e.key === 'ArrowUp') {
+    tryRotate();
+  } else if (e.key === 'ArrowDown' || e.key === ' ') {
+    hardDrop();
+  }
+});
+
+// ==================== GAME FLOW & CELEBRATIONS ====================
+function startGame(selectedMode) {
+  initAudio();
+  mode = selectedMode;
+  isGameOver = false;
+  linesCleared = 0;
+  level = 1;
+  unlockedMediumNames.clear();
+
+  document.body.style.background = `linear-gradient(160deg, ${LEVEL_THEMES[0][0]}, ${LEVEL_THEMES[0][1]})`;
+
+  if (mode === 'easy') {
+    cols = 8;
+    rows = 13;
+    dropInterval = 1800;
+    document.getElementById('hud-mode-icon').textContent = '🧸';
+    document.getElementById('hint-text').classList.remove('hidden');
+    document.getElementById('drop-btn').classList.add('hidden');
+  } else if (mode === 'medium') {
+    cols = 10;
+    rows = 16;
+    dropInterval = 1350;
+    document.getElementById('hud-mode-icon').textContent = '🚜';
+    document.getElementById('hint-text').classList.remove('hidden');
+    document.getElementById('drop-btn').classList.add('hidden');
+  } else {
+    cols = 10;
+    rows = 18;
+    dropInterval = 950;
+    document.getElementById('hud-mode-icon').textContent = '🚀';
+    document.getElementById('hint-text').classList.add('hidden');
+    document.getElementById('drop-btn').classList.remove('hidden');
+  }
+
+  grid = createGrid(cols, rows);
+  resizeBoard();
+  updateHUD();
+
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('end-modal').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+  document.getElementById('home-btn').classList.remove('hidden');
+
+  nextPiece = null;
+  spawnPiece();
+  lastDropTime = 0;
+  cancelAnimationFrame(animFrameId);
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function restartCurrentMode() {
+  startGame(mode);
+}
+
+function goHome() {
+  isGameOver = true;
+  cancelAnimationFrame(animFrameId);
+  document.getElementById('end-modal').classList.add('hidden');
+  document.getElementById('game-screen').classList.add('hidden');
+  document.getElementById('home-btn').classList.add('hidden');
+  document.getElementById('start-screen').classList.remove('hidden');
+  document.body.style.background = `linear-gradient(160deg, ${LEVEL_THEMES[0][0]}, ${LEVEL_THEMES[0][1]})`;
+}
+
+document.getElementById('home-btn').addEventListener('click', goHome);
+
+function finishRound() {
+  isGameOver = true;
+  cancelAnimationFrame(animFrameId);
+  sfx.celebrate();
+  launchConfetti();
+
+  // Always reward at least 2 stars even if tower fills up quickly!
+  const earned = Math.min(5, 2 + Math.floor(linesCleared / 2));
+  const newTrophy = saveStars(earned);
+
+  document.getElementById('end-title').textContent = linesCleared >= 5 ? 'Vildt bygget! 🌟' : 'Flot tårn! 🎉';
+  document.getElementById('end-subtitle').textContent =
+    linesCleared > 0
+      ? `Du ryddede ${linesCleared} rækker og nåede bane ${level}!`
+      : 'Du byggede helt op til toppen – godt kæmpet!';
+
+  document.getElementById('end-stars').textContent = '⭐'.repeat(earned);
+
+  const trophyBox = document.getElementById('new-trophy-box');
+  if (newTrophy) {
+    trophyBox.classList.remove('hidden');
+    document.getElementById('new-trophy-icon').textContent = newTrophy.icon;
+    document.getElementById('new-trophy-name').textContent = newTrophy.name;
+  } else {
+    trophyBox.classList.add('hidden');
+  }
+
+  document.getElementById('end-modal').classList.remove('hidden');
+}
+
+function openTrophies() {
+  const gridEl = document.getElementById('trophy-grid');
+  gridEl.innerHTML = '';
+  TROPHIES.forEach(t => {
+    const unlocked = totalStars >= t.stars;
+    const div = document.createElement('div');
+    div.className = `trophy-item ${unlocked ? 'unlocked' : 'locked'}`;
+    div.innerHTML = `
+      <span class="trophy-icon">${t.icon}</span>
+      <div class="trophy-label">${unlocked ? t.name : `⭐ ${t.stars}`}</div>
+    `;
+    gridEl.appendChild(div);
+  });
+  document.getElementById('trophy-modal').classList.remove('hidden');
+}
+
+function closeTrophies() {
+  document.getElementById('trophy-modal').classList.add('hidden');
+}
+
+window.addEventListener('resize', () => {
+  if (!document.getElementById('game-screen').classList.contains('hidden')) {
+    resizeBoard();
+    render();
+  }
+});
+
+// ==================== CONFETTI EFFECT ====================
+const confCanvas = document.getElementById('confetti');
+const confCtx = confCanvas.getContext('2d');
+let particles = [];
+
+function launchConfetti() {
+  confCanvas.width = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+  const palette = ['#fbbf24', '#38bdf8', '#4ade80', '#f472b6', '#fb923c', '#a855f7'];
+  particles = Array.from({ length: 90 }, () => ({
+    x: Math.random() * confCanvas.width,
+    y: -20 - Math.random() * 200,
+    w: 8 + Math.random() * 8,
+    h: 6 + Math.random() * 6,
+    color: palette[Math.floor(Math.random() * palette.length)],
+    vy: 3 + Math.random() * 4,
+    vx: -2 + Math.random() * 4,
+    rot: Math.random() * Math.PI * 2,
+    vrot: -0.1 + Math.random() * 0.2
+  }));
+  requestAnimationFrame(updateConfetti);
+}
+
+function updateConfetti() {
+  confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rot += p.vrot;
+    confCtx.save();
+    confCtx.translate(p.x, p.y);
+    confCtx.rotate(p.rot);
+    confCtx.fillStyle = p.color;
+    confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    confCtx.restore();
+  });
+  particles = particles.filter(p => p.y < confCanvas.height + 30);
+  if (particles.length > 0) {
+    requestAnimationFrame(updateConfetti);
+  }
+}
+</script>
+</body>
+</html>
